@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MarketPlus — Compra & Venda</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#111827; /* gray-900 */
+      --muted:#1f2937; /* gray-800 */
+      --text:#e5e7eb; /* gray-200 */
+      --brand:#3b82f6; /* blue-500 */
+      --brand-2:#22c55e; /* green-500 */
+      --warn:#f59e0b; /* amber-500 */
+      --danger:#ef4444; /* red-500 */
+      --ok:#10b981; /* emerald-500 */
+      --card:#0b1222;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(135deg,#0b1222 0%,#0f172a 60%,#0b1222 100%);color:var(--text);font:15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, sans-serif;}
+    a{color:inherit}
+    .container{max-width:1200px;margin:0 auto;padding:18px}
+    header{
+      position:sticky;top:0;z-index:50;background:rgba(15,23,42,.7);backdrop-filter:blur(10px);
+      border-bottom:1px solid #1f2937;
+    }
+    .nav{display:grid;grid-template-columns:180px 1fr auto;gap:12px;align-items:center;padding:12px 18px}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px}
+    .logo .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--brand),#8b5cf6)}
+    .pill{background:var(--muted);border:1px solid #263245;border-radius:999px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow)}
+    .pill input{background:transparent;border:0;outline:0;color:var(--text);width:100%}
+    .btn{border:0;background:var(--brand);color:white;padding:10px 14px;border-radius:12px;cursor:pointer;box-shadow:var(--shadow);font-weight:700}
+    .btn.secondary{background:var(--muted)}
+    .btn.ghost{background:transparent;border:1px solid #2a3a52}
+    .btn.warn{background:var(--warn)}
+    .btn.danger{background:var(--danger)}
+    .btn.ok{background:var(--ok)}
+
+    .grid{display:grid;gap:16px}
+    .grid.cols{grid-template-columns:240px 1fr}
+
+    .card{background:var(--panel);border:1px solid #1e293b;border-radius:var(--radius);box-shadow:var(--shadow)}
+    .card .head{padding:16px 16px 0 16px}
+    .card .body{padding:16px}
+
+    /* sidebar */
+    .sidebar .section{padding:14px 16px;border-bottom:1px dashed #243244}
+    .sidebar h4{margin:0 0 10px 0;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#94a3b8}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{padding:7px 10px;border-radius:999px;background:#0b1222;border:1px solid #233045;cursor:pointer;font-size:12px}
+    .chip.active{background:linear-gradient(135deg,#0c1a33,#0b1222);outline:1px solid var(--brand);}
+
+    /* product list */
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    @media (max-width:1050px){.cards{grid-template-columns:repeat(3,1fr)}.grid.cols{grid-template-columns:1fr}}
+    @media (max-width:780px){.cards{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:520px){.cards{grid-template-columns:1fr}}
+    .product{background:var(--card);border:1px solid #1b2640;padding:10px;border-radius:16px;display:flex;flex-direction:column;gap:10px}
+    .product img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:1px solid #233045;background:#0a0f1d}
+    .product .p-title{font-weight:800}
+    .price{font-weight:900;font-size:18px}
+    .badge{font-size:11px;border:1px solid #27405f;padding:4px 8px;border-radius:999px;color:#AFC7FF;background:rgba(59,130,246,.08)}
+
+    .flex{display:flex;gap:8px;align-items:center}
+    .space{flex:1}
+
+    .tabs{display:flex;gap:8px}
+    .tab{padding:8px 12px;border-radius:999px;border:1px solid #233045;background:#0a1122;cursor:pointer}
+    .tab.active{background:linear-gradient(135deg,#132b56,#0a1122);outline:1px solid var(--brand)}
+
+    .empty{opacity:.7;padding:18px;text-align:center}
+
+    /* modals */
+    dialog{background:var(--panel);border:1px solid #192238;border-radius:18px;color:var(--text);box-shadow:var(--shadow);width:min(720px,96vw)}
+    dialog::backdrop{background:rgba(0,0,0,.6)}
+    .modal-header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 10px 0 10px}
+    .modal-body{padding:10px}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:700px){.modal-grid{grid-template-columns:1fr}}
+    input[type="text"], input[type="number"], input[type="password"], input[type="email"], textarea, select{
+      width:100%;background:#0b1222;border:1px solid #233045;color:var(--text);padding:10px;border-radius:12px;outline:0
+    }
+    textarea{min-height:80px}
+    .hint{font-size:12px;color:#9aa8c0}
+
+    /* toast */
+    .toast{position:fixed;right:14px;bottom:14px;background:#071023;border:1px solid #1c2a44;color:#dbe7ff;padding:10px 14px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.2s}
+    .toast.show{opacity:1;transform:translateY(0)}
+
+    /* mini chat */
+    .chat{border:1px solid #233045;background:#081227;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px}
+    .msg{padding:8px 10px;border-radius:10px;max-width:80%}
+    .msg.me{align-self:flex-end;background:#12315e}
+    .msg.other{align-self:flex-start;background:#1b2a47}
+
+    /* tables */
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px dashed #233045;text-align:left}
+    th{font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#94a3b8}
+
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="logo"><span class="dot"></span> MarketPlus</div>
+      <div class="pill">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="#AFC7FF" stroke-width="1.5"/><path d="M21 21L16.65 16.65" stroke="#AFC7FF" stroke-width="1.5"/></svg>
+        <input id="search" placeholder="Buscar produtos, categorias, vendedores..." />
+        <button class="btn ghost" id="btnClear">Limpar</button>
+      </div>
+      <div class="flex" id="authArea">
+        <!-- preenchido via JS -->
+      </div>
+    </div>
+  </header>
+
+  <div class="container grid cols">
+    <!-- Sidebar filtros -->
+    <aside class="card sidebar" id="filters">
+      <div class="section">
+        <h4>Categorias</h4>
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div class="section">
+        <h4>Ordenar</h4>
+        <div class="chips">
+          <button class="chip" data-sort="recent">Mais recentes</button>
+          <button class="chip" data-sort="priceAsc">Menor preço</button>
+          <button class="chip" data-sort="priceDesc">Maior preço</button>
+          <button class="chip" data-sort="rating">Melhor avaliados</button>
+        </div>
+      </div>
+      <div class="section">
+        <h4>Status</h4>
+        <div class="chips">
+          <button class="chip" data-status="all">Todos</button>
+          <button class="chip" data-status="new">Novo</button>
+          <button class="chip" data-status="used">Usado</button>
+        </div>
+      </div>
+      <div class="section">
+        <h4>Ações</h4>
+        <div class="flex">
+          <button class="btn ok" id="btnNew">+ Anunciar</button>
+          <button class="btn secondary" id="btnMy">Meus anúncios</button>
+        </div>
+      </div>
+      <div class="section">
+        <h4>Admin</h4>
+        <label class="flex" style="gap:10px"><input type="checkbox" id="toggleAdmin"> Modo admin</label>
+        <p class="hint">Permite destacar/remover anúncios e ver relatórios.</p>
+      </div>
+    </aside>
+
+    <!-- Conteúdo principal -->
+    <main>
+      <div class="card">
+        <div class="head">
+          <div class="toolbar">
+            <div class="tabs" id="tabs">
+              <button class="tab active" data-tab="store">Loja</button>
+              <button class="tab" data-tab="cart">Carrinho (<span id="cartCount">0</span>)</button>
+              <button class="tab" data-tab="orders">Pedidos</button>
+              <button class="tab" data-tab="messages">Mensagens</button>
+              <button class="tab" data-tab="favorites">Favoritos</button>
+              <button class="tab" data-tab="reports">Relatórios</button>
+            </div>
+            <div class="flex">
+              <span class="badge" id="summaryTxt">0 anúncios · R$ 0,00</span>
+              <button class="btn ghost" id="btnExport">Exportar dados</button>
+              <button class="btn ghost" id="btnImport">Importar</button>
+              <input type="file" id="fileImport" accept="application/json" class="hidden" />
+            </div>
+          </div>
+        </div>
+        <div class="body">
+          <section id="view-store"></section>
+          <section id="view-cart" class="hidden"></section>
+          <section id="view-orders" class="hidden"></section>
+          <section id="view-messages" class="hidden"></section>
+          <section id="view-favorites" class="hidden"></section>
+          <section id="view-reports" class="hidden"></section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modais -->
+  <dialog id="modal-login">
+    <div class="modal-header">
+      <h3>Entrar / Criar conta</h3>
+      <button class="btn ghost" onclick="document.getElementById('modal-login').close()">Fechar</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div>
+          <label>Email</label>
+          <input id="loginEmail" type="email" placeholder="voce@email.com" />
+        </div>
+        <div>
+          <label>Senha</label>
+          <input id="loginPass" type="password" placeholder="••••••••" />
+        </div>
+      </div>
+      <div class="flex" style="margin-top:12px">
+        <button class="btn" id="doLogin">Continuar</button>
+        <span class="hint">Conta é criada automaticamente se não existir.</span>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="modal-product">
+    <div class="modal-header">
+      <h3 id="mp-title">Novo anúncio</h3>
+      <button class="btn ghost" onclick="document.getElementById('modal-product').close()">Fechar</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div>
+          <label>Título</label>
+          <input id="pTitle" type="text" />
+        </div>
+        <div>
+          <label>Preço (R$)</label>
+          <input id="pPrice" type="number" min="0" step="0.01" />
+        </div>
+        <div>
+          <label>Categoria</label>
+          <select id="pCategory"></select>
+        </div>
+        <div>
+          <label>Estado</label>
+          <select id="pState">
+            <option value="new">Novo</option>
+            <option value="used">Usado</option>
+          </select>
+        </div>
+        <div class="modal-grid" style="grid-template-columns:1fr;gap:8px">
+          <label>Descrição</label>
+          <textarea id="pDesc"></textarea>
+        </div>
+        <div>
+          <label>Imagens (max 4)</label>
+          <input id="pImages" type="file" accept="image/*" multiple />
+          <div id="imgPreview" class="flex" style="flex-wrap:wrap"></div>
+        </div>
+      </div>
+      <div class="flex" style="margin-top:12px">
+        <button class="btn ok" id="saveProduct">Salvar</button>
+        <button class="btn danger hidden" id="deleteProduct">Excluir</button>
+        <span class="space"></span>
+        <span class="hint">As imagens são salvas localmente (base64).</span>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="modal-detail">
+    <div class="modal-header">
+      <h3 id="detailTitle">Detalhes</h3>
+      <button class="btn ghost" onclick="document.getElementById('modal-detail').close()">Fechar</button>
+    </div>
+    <div class="modal-body">
+      <div id="detailContent"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  // ======= Util =======
+  const $ = (q,root=document)=>root.querySelector(q);
+  const $$ = (q,root=document)=>Array.from(root.querySelectorAll(q));
+  const fmtBRL = n => (n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const uid = () => Math.random().toString(36).slice(2,10);
+  const now = () => new Date().toISOString();
+  const showToast = (msg)=>{const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600)}
+  const save = (k,v)=>localStorage.setItem(k,JSON.stringify(v));
+  const load = (k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+  const clamp = (n,min,max)=>Math.min(Math.max(n,min),max)
+
+  // ======= Estado =======
+  const state = {
+    users: load('mp_users',[]),
+    me: load('mp_me', null),
+    products: load('mp_products',[]),
+    orders: load('mp_orders',[]),
+    messages: load('mp_msgs',[]),
+    favorites: load('mp_favs',{}), // por userId
+    categories: ['Eletrônicos','Móveis','Roupas','Esportes','Games','Ferramentas','Veículos','Pets','Livros','Outros'],
+    admin: load('mp_admin', false),
+    cart: load('mp_cart',[]) // items {pid,qty}
+  }
+
+  function persist(){
+    save('mp_users',state.users);
+    save('mp_me',state.me);
+    save('mp_products',state.products);
+    save('mp_orders',state.orders);
+    save('mp_msgs',state.messages);
+    save('mp_favs',state.favorites);
+    save('mp_admin',state.admin);
+    save('mp_cart',state.cart);
+  }
+
+  // Seed inicial (demo)
+  if(state.products.length===0){
+    const seller = {id:uid(), email:'demo@market.plus', pass:'123', name:'Vendedor Demo', created:now()};
+    state.users.push(seller); state.me = seller;
+    const demo = [
+      {t:'iPhone 13 128GB',c:'Eletrônicos',p:3200, s:'used', d:'Aparelho em ótimo estado, bateria 90%. Acompanha caixa.', imgs:[], r:4.7},
+      {t:'Mesa de Jantar 6 Lugares',c:'Móveis',p:850, s:'used', d:'Madeira maciça, pequena marca em um canto.', imgs:[], r:4.2},
+      {t:'Camisa esportiva Dry-Fit',c:'Roupas',p:59.9, s:'new', d:'Várias cores e tamanhos. Tecido respirável.', imgs:[], r:4.8},
+      {t:'Notebook Gamer i7/16GB/RTX',c:'Eletrônicos',p:5200, s:'used', d:'Rodando tudo liso, troco por console.', imgs:[], r:4.5},
+    ]
+    demo.forEach(x=>{
+      state.products.push({
+        id:uid(), title:x.t, price:x.p, category:x.c, status:x.s, desc:x.d, images:x.imgs, rating:x.r,
+        sellerId:seller.id, created:now(), updated:now(), highlighted:false, views:0, sold:0
+      })
+    })
+    persist();
+  }
+
+  // ======= Autenticação =======
+  function renderAuth(){
+    const el = $('#authArea');
+    el.innerHTML='';
+    if(state.me){
+      const name = state.me.name || state.me.email.split('@')[0];
+      el.innerHTML = `
+        <span class="badge">Olá, ${name}</span>
+        <button class="btn secondary" id="btnProfile">Perfil</button>
+        <button class="btn" id="btnLogout">Sair</button>`;
+      $('#btnLogout').onclick=()=>{state.me=null;persist();renderAuth();renderAll();}
+      $('#btnProfile').onclick=()=>openProfile();
+    } else {
+      el.innerHTML = `<button class="btn" id="btnLogin">Entrar / Criar conta</button>`;
+      $('#btnLogin').onclick=()=>$('#modal-login').showModal();
+    }
+  }
+
+  $('#doLogin').onclick=()=>{
+    const email = $('#loginEmail').value.trim().toLowerCase();
+    const pass = $('#loginPass').value.trim();
+    if(!email||!pass) return showToast('Preencha email e senha');
+    let u = state.users.find(x=>x.email===email);
+    if(!u){ u={id:uid(), email, pass, name:email.split('@')[0], created:now()}; state.users.push(u); showToast('Conta criada!') }
+    if(u.pass!==pass) return showToast('Senha incorreta');
+    state.me=u; persist(); renderAuth(); $('#modal-login').close();
+  }
+
+  function openProfile(){
+    const dlg = $('#modal-detail');
+    const orders = state.orders.filter(o=>o.userId===state.me?.id);
+    const myProducts = state.products.filter(p=>p.sellerId===state.me?.id)
+    const favs = Object.keys(state.favorites[state.me?.id||'']||{}).length
+    $('#detailTitle').textContent='Meu perfil';
+    $('#detailContent').innerHTML = `
+      <div class="modal-grid">
+        <div class="card">
+          <div class="body">
+            <label>Nome</label>
+            <input id="pfName" value="${state.me.name||''}">
+            <label style="margin-top:8px">Email</label>
+            <input value="${state.me.email}" disabled>
+            <div class="flex" style="margin-top:12px"><button class="btn ok" id="savePf">Salvar</button></div>
+          </div>
+        </div>
+        <div class="card"><div class="body">
+          <div class="hint">Resumo</div>
+          <p>${orders.length} pedidos · ${myProducts.length} anúncios · ${favs} favoritos</p>
+          <div class="flex" style="gap:6px;flex-wrap:wrap">
+            <button class="btn secondary" id="pfMyAds">Meus anúncios</button>
+            <button class="btn secondary" id="pfNew">Novo anúncio</button>
+          </div>
+        </div></div>
+      </div>`;
+    $('#savePf').onclick=()=>{state.me.name=$('#pfName').value.trim();persist();renderAuth();showToast('Perfil atualizado')}
+    $('#pfMyAds').onclick=()=>{dlg.close(); showMyProducts();}
+    $('#pfNew').onclick=()=>{dlg.close(); openProductModal();}
+    dlg.showModal();
+  }
+
+  // ======= Produtos =======
+  function renderCategories(){
+    const chips = $('#catChips'); chips.innerHTML='';
+    const cats = state.categories;
+    cats.forEach(c=>{
+      const b=document.createElement('button'); b.className='chip'; b.textContent=c; b.dataset.category=c; chips.appendChild(b);
+    })
+    chips.addEventListener('click',e=>{
+      if(e.target.classList.contains('chip')){
+        $$('.chip',chips).forEach(x=>x.classList.remove('active'))
+        e.target.classList.add('active');
+        current.filters.category = e.target.dataset.category;
+        renderStore();
+      }
+    })
+    // também preenche select do modal
+    const sel = $('#pCategory'); sel.innerHTML = cats.map(c=>`<option>${c}</option>`).join('');
+  }
+
+  function productCard(p){
+    const img = p.images?.[0] || '';
+    return `<div class="product">
+      <img src="${img}" alt="${p.title}">
+      <div class="flex" style="justify-content:space-between">
+        <div class="p-title">${p.title}</div>
+        ${p.highlighted?'<span class="badge">🔥 Destaque</span>':''}
+      </div>
+      <div class="hint">${p.category} · ${p.status==='new'?'Novo':'Usado'} · ⭐ ${p.rating?.toFixed?.(1)||'—'}</div>
+      <div class="flex"><div class="price">${fmtBRL(p.price)}</div><span class="space"></span>
+        <button class="btn" onclick="addToCart('${p.id}')">Comprar</button></div>
+      <div class="flex">
+        <button class="btn secondary" onclick="openDetail('${p.id}')">Detalhes</button>
+        <button class="btn ghost" onclick="toggleFav('${p.id}')">❤</button>
+        ${state.me && p.sellerId===state.me.id ? `<button class="btn ghost" onclick="editProduct('${p.id}')">Editar</button>`:''}
+        ${state.admin? `<button class="btn warn" onclick="toggleHighlight('${p.id}')">Destacar</button>
+                        <button class="btn danger" onclick="removeProduct('${p.id}')">Remover</button>`:''}
+      </div>
+    </div>`
+  }
+
+  function openDetail(pid){
+    const p = state.products.find(x=>x.id===pid); if(!p) return;
+    p.views++; persist();
+    const seller = state.users.find(u=>u.id===p.sellerId);
+    const dlg = $('#modal-detail');
+    $('#detailTitle').textContent = p.title;
+    const imgs = (p.images?.length? p.images : ['']).map(src=>`<img src="${src}" alt="" style="width:100%;max-height:300px;object-fit:contain;border:1px solid #233045;border-radius:12px;background:#0a0f1d">`).join('');
+    const thread = state.messages.filter(m=>m.pid===pid);
+    $('#detailContent').innerHTML = `
+      <div class="modal-grid">
+        <div>
+          ${imgs}
+          <div class="flex" style="margin-top:8px">
+            <button class="btn" onclick="addToCart('${p.id}')">Adicionar ao carrinho</button>
+            <button class="btn secondary" onclick="toggleFav('${p.id}')">Favoritar</button>
+          </div>
+        </div>
+        <div>
+          <div class="card"><div class="body">
+            <div class="price">${fmtBRL(p.price)}</div>
+            <div class="hint">Vendedor: ${seller?.name||'—'} (${seller?.email})</div>
+            <p style="margin:8px 0">${p.desc||''}</p>
+            <div class="hint">Views: ${p.views} · Vendidos: ${p.sold}</div>
+          </div></div>
+          <div class="card"><div class="body">
+            <div class="hint">Mensagens ao vendedor</div>
+            <div class="chat" id="chatBox">
+              ${thread.map(m=>`<div class="msg ${m.uid===state.me?.id?'me':'other'}">${m.text}</div>`).join('')}
+            </div>
+            <div class="flex" style="margin-top:8px">
+              <input id="chatInput" placeholder="Escreva uma pergunta..." />
+              <button class="btn" onclick="sendMsg('${p.id}')">Enviar</button>
+            </div>
+          </div></div>
+          <div class="card"><div class="body">
+            <div class="hint">Avaliações</div>
+            <div id="ratings"></div>
+            <div class="flex" style="margin-top:8px">
+              <input type="number" id="rateInp" min="1" max="5" placeholder="Nota 1-5" style="width:120px">
+              <input id="rateTxt" placeholder="Comentário opcional">
+              <button class="btn ok" onclick="rateProduct('${p.id}')">Avaliar</button>
+            </div>
+          </div></div>
+        </div>
+      </div>`
+    renderRatings(pid);
+    dlg.showModal();
+  }
+
+  function renderRatings(pid){
+    const list = state.messages.filter(m=>m.pid===pid && m.type==='rating');
+    const box = $('#ratings');
+    if(list.length===0){ box.innerHTML = '<div class="hint">Sem avaliações ainda.</div>'; return }
+    box.innerHTML = list.map(r=>`<div class="flex" style="justify-content:space-between"><div>⭐ ${r.stars} — ${r.text||''}</div><div class="hint">${new Date(r.at).toLocaleString()}</div></div>`).join('')
+  }
+
+  function sendMsg(pid){
+    if(!state.me) return showToast('Entre para enviar mensagens');
+    const inp = $('#chatInput'); const txt = inp.value.trim(); if(!txt) return;
+    state.messages.push({id:uid(), pid, uid:state.me.id, text:txt, at:now(), type:'msg'});
+    persist(); inp.value=''; openDetail(pid); // re-render
+  }
+
+  function rateProduct(pid){
+    if(!state.me) return showToast('Entre para avaliar');
+    const stars = clamp(parseInt($('#rateInp').value||0),1,5);
+    const text = $('#rateTxt').value.trim();
+    state.messages.push({id:uid(), pid, uid:state.me.id, stars, text, at:now(), type:'rating'});
+    // recalcular média
+    const ratings = state.messages.filter(m=>m.pid===pid && m.type==='rating').map(r=>r.stars);
+    const p = state.products.find(x=>x.id===pid); p.rating = ratings.reduce((a,b)=>a+b,0)/ratings.length; p.updated=now();
+    persist(); openDetail(pid);
+  }
+
+  function addToCart(pid){
+    const it = state.cart.find(i=>i.pid===pid);
+    if(it) it.qty++; else state.cart.push({pid, qty:1});
+    persist(); renderCartIcon(); showToast('Adicionado ao carrinho');
+  }
+
+  function renderCartIcon(){
+    const count = state.cart.reduce((a,b)=>a+b.qty,0);
+    $('#cartCount').textContent = count;
+  }
+
+  function toggleFav(pid){
+    if(!state.me) return showToast('Entre para favoritar');
+    const map = state.favorites[state.me.id] ||= {};
+    map[pid] = !map[pid];
+    persist(); renderFavorites(); showToast(map[pid]?'Adicionado aos favoritos':'Removido dos favoritos');
+  }
+
+  function toggleHighlight(pid){ const p = state.products.find(x=>x.id===pid); p.highlighted=!p.highlighted; p.updated=now(); persist(); renderStore() }
+  function removeProduct(pid){ state.products = state.products.filter(x=>x.id!==pid); persist(); renderAll(); showToast('Anúncio removido') }
+
+  function editProduct(pid){ openProductModal(state.products.find(x=>x.id===pid)) }
+
+  function openProductModal(p=null){
+    $('#mp-title').textContent = p? 'Editar anúncio' : 'Novo anúncio';
+    $('#pTitle').value = p?.title||'';
+    $('#pPrice').value = p?.price||'';
+    $('#pCategory').value = p?.category||state.categories[0];
+    $('#pState').value = p?.status||'new';
+    $('#pDesc').value = p?.desc||'';
+    $('#imgPreview').innerHTML = (p?.images||[]).map((src,i)=>`<img data-i="${i}" src="${src}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #233045">`).join('');
+    $('#deleteProduct').classList.toggle('hidden',!p);
+
+    $('#pImages').onchange = e=>{
+      const files = Array.from(e.target.files||[]).slice(0,4);
+      const readers = files.map(f=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)}))
+      Promise.all(readers).then(imgs=>{
+        $('#imgPreview').innerHTML = imgs.map((src,i)=>`<img data-i="${i}" src="${src}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #233045">`).join('');
+        $('#imgPreview').dataset.images = JSON.stringify(imgs);
+      })
+    }
+
+    $('#saveProduct').onclick = ()=>{
+      if(!state.me) return showToast('Entre para anunciar');
+      const data = {
+        title: $('#pTitle').value.trim(),
+        price: parseFloat($('#pPrice').value||0),
+        category: $('#pCategory').value,
+        status: $('#pState').value,
+        desc: $('#pDesc').value.trim(),
+        images: JSON.parse($('#imgPreview').dataset.images||'null') || (p?.images||[])
+      }
+      if(!data.title || !data.price) return showToast('Título e preço são obrigatórios');
+      if(p){ // update
+        Object.assign(p, data, {updated:now()});
+      } else { // create
+        state.products.unshift({id:uid(), rating:0, highlighted:false, views:0, sold:0, sellerId:state.me.id, created:now(), updated:now(), ...data})
+      }
+      persist(); $('#modal-product').close(); renderAll(); showToast('Salvo!')
+    }
+
+    $('#deleteProduct').onclick = ()=>{ if(confirm('Remover este anúncio?')){ removeProduct(p.id); $('#modal-product').close(); } }
+
+    $('#modal-product').showModal();
+  }
+
+  // ======= Listagens e filtros =======
+  const current = { tab:'store', filters:{ category:null, status:'all', q:'', sort:'recent' } }
+
+  function applyFilters(list){
+    let out = [...list];
+    const f=current.filters, q=f.q.toLowerCase();
+    if(f.category) out=out.filter(p=>p.category===f.category)
+    if(f.status && f.status!=='all') out=out.filter(p=>p.status===f.status)
+    if(q) out = out.filter(p=>[p.title,p.desc,p.category].join(' ').toLowerCase().includes(q))
+    switch(f.sort){
+      case 'recent': out.sort((a,b)=>new Date(b.created)-new Date(a.created)); break;
+      case 'priceAsc': out.sort((a,b)=>a.price-b.price); break;
+      case 'priceDesc': out.sort((a,b)=>b.price-a.price); break;
+      case 'rating': out.sort((a,b)=>(b.rating||0)-(a.rating||0)); break;
+    }
+    return out;
+  }
+
+  function renderStore(){
+    const list = applyFilters(state.products);
+    $('#summaryTxt').textContent = `${list.length} anúncios · ${fmtBRL(list.reduce((a,b)=>a+b.price,0))}`;
+    const view = $('#view-store');
+    if(list.length===0){ view.innerHTML = '<div class="empty">Nenhum anúncio encontrado.</div>'; return }
+    view.innerHTML = `<div class="cards">${list.map(productCard).join('')}</div>`
+  }
+
+  function showMyProducts(){
+    current.tab='store'; switchTab('store');
+    const mine = state.products.filter(p=>p.sellerId===state.me?.id);
+    current.filters.q=''; $('#search').value='';
+    $('#view-store').innerHTML = mine.length? `<div class="cards">${mine.map(productCard).join('')}</div>`: '<div class="empty">Você não tem anúncios ainda.</div>'
+  }
+
+  // ======= Carrinho & Checkout =======
+  function renderCart(){
+    const view = $('#view-cart');
+    if(state.cart.length===0){ view.innerHTML='<div class="empty">Seu carrinho está vazio.</div>'; return }
+    const rows = state.cart.map(it=>{
+      const p = state.products.find(x=>x.id===it.pid); if(!p) return '';
+      return `<tr>
+        <td>${p.title}</td>
+        <td>${fmtBRL(p.price)}</td>
+        <td><input type="number" min="1" value="${it.qty}" style="width:70px" onchange="updateQty('${it.pid}',this.value)"></td>
+        <td>${fmtBRL(p.price*it.qty)}</td>
+        <td><button class="btn danger" onclick="removeFromCart('${it.pid}')">Remover</button></td>
+      </tr>`
+    }).join('')
+    const total = state.cart.reduce((sum,it)=>{
+      const p=state.products.find(x=>x.id===it.pid); return sum + (p?p.price*it.qty:0)
+    },0)
+    view.innerHTML = `
+      <div class="card"><div class="body">
+        <table>
+          <thead><tr><th>Produto</th><th>Preço</th><th>Qtd</th><th>Subtotal</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="flex" style="justify-content:flex-end;margin-top:12px">
+          <div class="price" style="margin-right:12px">Total: ${fmtBRL(total)}</div>
+          <button class="btn ok" onclick="openCheckout()">Finalizar compra</button>
+        </div>
+      </div></div>`
+  }
+
+  function updateQty(pid,val){ const it=state.cart.find(i=>i.pid===pid); it.qty=clamp(parseInt(val||1),1,99); persist(); renderCart(); renderCartIcon(); }
+  function removeFromCart(pid){ state.cart = state.cart.filter(i=>i.pid!==pid); persist(); renderCart(); renderCartIcon(); }
+
+  function openCheckout(){
+    const dlg = $('#modal-detail');
+    $('#detailTitle').textContent = 'Checkout';
+    const total = state.cart.reduce((sum,it)=>{const p=state.products.find(x=>x.id===it.pid); return sum + (p?p.price*it.qty:0)},0)
+    $('#detailContent').innerHTML = `
+      <div class="modal-grid">
+        <div class="card"><div class="body">
+          <h4 style="margin:0 0 8px 0">Endereço</h4>
+          <input id="ckName" placeholder="Nome completo">
+          <input id="ckAddr" placeholder="Endereço, número, bairro">
+          <input id="ckCity" placeholder="Cidade">
+          <input id="ckZip" placeholder="CEP">
+        </div></div>
+        <div class="card"><div class="body">
+          <h4 style="margin:0 0 8px 0">Pagamento</h4>
+          <select id="ckPay"><option>Cartão</option><option>PIX</option><option>Boleto</option></select>
+          <input id="ckCard" placeholder="Número do cartão (se escolhido)">
+          <div class="flex" style="justify-content:space-between;margin-top:12px"><div class="price">Total: ${fmtBRL(total)}</div>
+            <button class="btn ok" onclick="finishOrder()">Confirmar pedido</button></div>
+        </div></div>
+      </div>`
+    dlg.showModal();
+  }
+
+  function finishOrder(){
+    if(state.cart.length===0) return;
+    if(!state.me) { showToast('Entre para finalizar'); return }
+    const items = state.cart.map(it=>({pid:it.pid, qty:it.qty, price: state.products.find(p=>p.id===it.pid)?.price||0}))
+    const total = items.reduce((a,b)=>a+b.price*b.qty,0)
+    const order = { id:uid(), userId:state.me.id, items, total, at:now(), status:'pago' };
+    state.orders.unshift(order);
+    // contadores de vendidos
+    items.forEach(it=>{ const p=state.products.find(x=>x.id===it.pid); if(p){ p.sold+=it.qty; p.updated=now(); } })
+    state.cart=[]; persist(); $('#modal-detail').close(); renderAll(); showToast('Pedido confirmado!')
+  }
+
+  function renderOrders(){
+    const view = $('#view-orders');
+    const my = state.orders.filter(o=>o.userId===state.me?.id);
+    if(my.length===0){ view.innerHTML='<div class="empty">Você ainda não tem pedidos.</div>'; return }
+    view.innerHTML = my.map(o=>{
+      const lines = o.items.map(it=>{const p=state.products.find(x=>x.id===it.pid);return `<div>${p?.title||'Produto' } × ${it.qty} — ${fmtBRL(it.price*it.qty)}</div>`}).join('')
+      return `<div class="card"><div class="body">
+        <div class="flex" style="justify-content:space-between"><div><b>Pedido #${o.id}</b> — ${new Date(o.at).toLocaleString()}</div><div class="badge">${o.status}</div></div>
+        ${lines}
+        <div class="flex" style="justify-content:flex-end"><div class="price">Total: ${fmtBRL(o.total)}</div></div>
+      </div></div>`
+    }).join('')
+  }
+
+  // ======= Mensagens =======
+  function renderMessages(){
+    const view = $('#view-messages');
+    if(!state.me){ view.innerHTML='<div class="empty">Entre para ver mensagens.</div>'; return }
+    const myThreads = {};
+    state.messages.filter(m=>m.type==='msg').forEach(m=>{ myThreads[m.pid]=myThreads[m.pid]||[]; myThreads[m.pid].push(m) })
+    const keys = Object.keys(myThreads);
+    if(keys.length===0){ view.innerHTML='<div class="empty">Sem mensagens.</div>'; return }
+    view.innerHTML = keys.map(pid=>{
+      const p=state.products.find(x=>x.id===pid);
+      const last = myThreads[pid][myThreads[pid].length-1];
+      return `<div class="card"><div class="body">
+        <div class="flex" style="justify-content:space-between"><div><b>${p?.title||'Produto'}</b></div>
+        <div class="flex"><button class="btn secondary" onclick="openDetail('${pid}')">Abrir</button></div></div>
+        <div class="hint">Última: ${last.text}</div>
+      </div></div>`
+    }).join('')
+  }
+
+  // ======= Favoritos =======
+  function renderFavorites(){
+    const view = $('#view-favorites');
+    if(!state.me){ view.innerHTML='<div class="empty">Entre para ver favoritos.</div>'; return }
+    const favMap = state.favorites[state.me.id]||{};
+    const list = state.products.filter(p=>favMap[p.id]);
+    view.innerHTML = list.length? `<div class="cards">${list.map(productCard).join('')}</div>`: '<div class="empty">Você ainda não favoritou nada.</div>'
+  }
+
+  // ======= Relatórios (Admin) =======
+  function renderReports(){
+    const view = $('#view-reports');
+    if(!state.admin){ view.innerHTML='<div class="empty">Ative o modo admin para ver relatórios.</div>'; return }
+    const totalAds = state.products.length;
+    const sold = state.products.reduce((a,b)=>a+b.sold,0);
+    const views = state.products.reduce((a,b)=>a+b.views,0);
+    const byCat = {};
+    state.products.forEach(p=>{ byCat[p.category]=(byCat[p.category]||0)+1 })
+    const catRows = Object.entries(byCat).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')
+    view.innerHTML = `
+      <div class="card"><div class="body">
+        <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="card"><div class="body"><div class="hint">Anúncios</div><div class="price">${totalAds}</div></div></div>
+          <div class="card"><div class="body"><div class="hint">Vendidos</div><div class="price">${sold}</div></div></div>
+          <div class="card"><div class="body"><div class="hint">Visualizações</div><div class="price">${views}</div></div></div>
+          <div class="card"><div class="body"><div class="hint">Usuários</div><div class="price">${state.users.length}</div></div></div>
+        </div>
+      </div></div>
+      <div class="card"><div class="body">
+        <h4 style="margin:0 0 8px 0">Anúncios por categoria</h4>
+        <table><thead><tr><th>Categoria</th><th>Qtd</th></tr></thead><tbody>${catRows}</tbody></table>
+      </div></div>`
+  }
+
+  // ======= Tabs / Views =======
+  function switchTab(tab){
+    current.tab = tab;
+    $$('#tabs .tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab))
+    ;['store','cart','orders','messages','favorites','reports'].forEach(k=>{
+      $('#view-'+k).classList.toggle('hidden', k!==tab)
+    })
+    if(tab==='store') renderStore();
+    if(tab==='cart') renderCart();
+    if(tab==='orders') renderOrders();
+    if(tab==='messages') renderMessages();
+    if(tab==='favorites') renderFavorites();
+    if(tab==='reports') renderReports();
+  }
+
+  // ======= Eventos globais =======
+  $('#btnNew').onclick=()=>openProductModal();
+  $('#btnMy').onclick=()=>showMyProducts();
+  $('#toggleAdmin').checked = !!state.admin;
+  $('#toggleAdmin').onchange = (e)=>{state.admin=e.target.checked; persist(); renderAll();}
+  $('#btnExport').onclick=()=>{
+    const data = JSON.stringify({users:state.users, products:state.products, orders:state.orders, messages:state.messages, favorites:state.favorites}, null, 2)
+    const blob = new Blob([data],{type:'application/json'}); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download='marketplus-data.json'; a.click(); URL.revokeObjectURL(url);
+  }
+  $('#btnImport').onclick=()=>$('#fileImport').click();
+  $('#fileImport').onchange = async (e)=>{
+    const file = e.target.files[0]; if(!file) return;
+    const text = await file.text();
+    try{ const json = JSON.parse(text);
+      if(json.products) state.products = json.products;
+      if(json.users) state.users = json.users;
+      if(json.orders) state.orders = json.orders;
+      if(json.messages) state.messages = json.messages;
+      if(json.favorites) state.favorites = json.favorites;
+      persist(); renderAll(); showToast('Dados importados!')
+    }catch(err){ showToast('Arquivo inválido') }
+  }
+
+  $('#search').oninput = (e)=>{ current.filters.q = e.target.value; renderStore() }
+  $('#btnClear').onclick=()=>{ $('#search').value=''; current.filters.q=''; renderStore() }
+  $('#filters').addEventListener('click',e=>{
+    const btn=e.target.closest('.chip'); if(!btn) return;
+    const sort=btn.dataset.sort, status=btn.dataset.status;
+    if(sort){ $$('#[data-sort]').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); current.filters.sort=sort; renderStore(); }
+    if(status){ $$('#[data-status]').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); current.filters.status=status; renderStore(); }
+  })
+
+  // ======= Render raiz =======
+  function renderAll(){
+    renderAuth(); renderCategories(); renderCartIcon(); switchTab(current.tab); renderFavorites();
+  }
+  renderAll();
+
+  // Acessível globalmente para handlers inline
+  window.addToCart=addToCart; window.openDetail=openDetail; window.toggleFav=toggleFav;
+  window.editProduct=editProduct; window.toggleHighlight=toggleHighlight; window.removeProduct=removeProduct;
+  window.sendMsg=sendMsg; window.rateProduct=rateProduct;
+  window.updateQty=updateQty; window.removeFromCart=removeFromCart; window.openCheckout=openCheckout; window.finishOrder=finishOrder;
+  window.openProductModal=openProductModal;
+  </script>
+</body>
+</html>
